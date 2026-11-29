@@ -3,16 +3,39 @@
   "extends": [
     "local>FocusApiary/dot-github:renovate-default"
   ],
+  "separateMultipleMajor": false,
   "packageRules": [
     {
+      "description": "No old versions (HardMagic/mediaserver#61): minor, patch, digest and pin updates merge themselves. platformAutomerge hands the merge to GitLab once the MR pipeline is green (the project requires a green pipeline), so a green update lands within minutes instead of waiting for the next daily shard run, where a moved main means another rebase. Majors stay separate reviewed MRs. First rule, so the specific rules below can still hold a package back.",
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest",
+        "pin",
+        "pinDigest"
+      ],
+      "automerge": true,
+      "automergeType": "pr",
+      "platformAutomerge": true
+    },
+    {
       "description": "The Playwright CI image must match @playwright/test, or the browser binaries are missing (!25). Bump them in one MR.",
-      "matchPackageNames": ["@playwright/test", "mcr.microsoft.com/playwright"],
+      "matchPackageNames": [
+        "@playwright/test",
+        "mcr.microsoft.com/playwright"
+      ],
       "groupName": "playwright"
     },
     {
-      "description": "The brief-delivery Function runs on Azure Functions Flex Consumption with runtime node 24 (infra/brief-delivery/modules/brief-lock.bicep, functionAppConfig.runtime.version). Its CI image, @types/node and engines stay on that major, so tests run on the Node the Function runs on (!32). Raise the cap together with the bicep runtime version once Azure supports the next LTS.",
-      "matchFileNames": ["infra/brief-delivery/function/package.json", ".gitlab/ci/brief-delivery.yml"],
-      "matchPackageNames": ["node", "@types/node"],
+      "description": "The brief-delivery Function runs on Azure Functions Flex Consumption with runtime node 24 (infra/brief-delivery/modules/brief-lock.bicep, functionAppConfig.runtime.version). Its CI image, @types/node and engines stay on that major, so tests run on the Node the Function runs on (!32). Raise the cap together with the bicep runtime version once Azure supports the next LTS. Pin expires 2027-02-28: lift it or renew it with a new reason by then (HardMagic/mediaserver#61).",
+      "matchFileNames": [
+        "infra/brief-delivery/function/package.json",
+        ".gitlab/ci/brief-delivery.yml"
+      ],
+      "matchPackageNames": [
+        "node",
+        "@types/node"
+      ],
       "allowedVersions": "<25"
     }
   ]
