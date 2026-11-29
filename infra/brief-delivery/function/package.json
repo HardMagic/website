@@ -20,10 +20,10 @@
     "@azure/keyvault-secrets": "4.12.0",
     "@azure/storage-blob": "12.34.0",
     "@azure/storage-queue": "12.32.0",
-    "zod": "4.4.3"
+    "zod": "4.6.7"
   },
   "devDependencies": {
-    "@types/node": "24.19.2",
+    "@types/node": "24.19.4",
     "c8": "12.0.0",
     "tsx": "4.23.15",
     "typescript": "7.0.2"
