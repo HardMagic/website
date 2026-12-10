@@ -131,10 +131,41 @@ brief_lock_what_if:
         exit 1
       fi
 
+# Two-person approval (infra/brief-delivery/OPERATIONS.md gate 2). Declared state:
+# infra/brief-delivery/gitlab/brief-lock-production.protected-environment.json. The check is read-only
+# and fails closed on drift or a missing token; the deploy needs it.
+# Reads the project CI/CD variable GITLAB_BRIEF_LOCK_APPROVAL_TOKEN (masked, protected; api scope, Maintainer).
+brief_lock_approval_check:
+  image: node:24-bookworm-slim
+  stage: plan
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
+      when: on_success
+    - if: '$CI_COMMIT_BRANCH == "demo" && $CI_COMMIT_REF_PROTECTED == "true" && $RUN_BRIEF_LOCK_DEPLOY == "1"'
+      when: on_success
+    - when: never
+  allow_failure: false
+  script:
+    - node scripts/gitlab/brief-lock-approval.mjs --check
+
+# Applies the declared state on explicit demand (RUN_GITLAB_SETTINGS_SYNC=1). Runs before the check.
+# Uses the same project CI/CD variable GITLAB_BRIEF_LOCK_APPROVAL_TOKEN as brief_lock_approval_check.
+brief_lock_approval_sync:
+  image: node:24-bookworm-slim
+  stage: validate
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "demo" && $CI_COMMIT_REF_PROTECTED == "true" && $RUN_GITLAB_SETTINGS_SYNC == "1"'
+      when: on_success
+    - when: never
+  allow_failure: false
+  script:
+    - node scripts/gitlab/brief-lock-approval.mjs --apply
+
 brief_lock_deploy:
   extends: .azure_oidc
   stage: deploy
   needs:
+    - brief_lock_approval_check
     - brief_lock_function_test
     - brief_lock_package
     - brief_lock_pdf_package

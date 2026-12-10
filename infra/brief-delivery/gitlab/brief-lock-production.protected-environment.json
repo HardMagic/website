@@ -1,0 +1,15 @@
+{
+  "$comment": "Declared state of the brief-lock/production protected environment. Two-person approval: deploys need two Maintainer approvals; the person who triggered a deploy cannot approve it (project setting allow_pipeline_trigger_approve_deployment=false, checked by the drift job). Applied by scripts/gitlab/brief-lock-approval.mjs --apply (job brief_lock_approval_sync, RUN_GITLAB_SETTINGS_SYNC=1). Checked by brief_lock_approval_check.",
+  "name": "brief-lock/production",
+  "deploy_access_levels": [
+    {
+      "access_level": 40
+    }
+  ],
+  "approval_rules": [
+    {
+      "access_level": 40,
+      "required_approvals": 2
+    }
+  ]
+}
