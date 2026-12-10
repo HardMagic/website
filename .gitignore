@@ -3,3 +3,6 @@ node_modules/
 dist/
 test-results/
 .npm/
+
+# Screenshot set was ~120 MB of tip weight; not tracked (HardMagic/website#2)
+screenshots/

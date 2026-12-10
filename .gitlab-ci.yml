@@ -1,3 +1,9 @@
+# Every job clones the tip only. The project default (ci_default_git_depth 20) pulls 20
+# commits of history per job. Jobs that need full history set their own GIT_DEPTH
+# (mirror_public_release sets '0' in site-release.yml).
+variables:
+  GIT_DEPTH: '1'
+
 include:
   - local: .gitlab/ci/brief-delivery.yml
   - local: .gitlab/ci/site-release.yml
