@@ -5,7 +5,7 @@
 Before the first production apply:
 
 1. Review the GitLab `what-if` output.
-2. Confirm the protected environment has two-person approval.
+2. Confirm `brief-lock/production` has two-person approval: the declared state in `infra/brief-delivery/gitlab/brief-lock-production.protected-environment.json` (two Maintainer approvals; the deploy triggerer cannot approve) is applied (`brief_lock_approval_sync`, `RUN_GITLAB_SETTINGS_SYNC=1`) and `brief_lock_approval_check` passes. `BRIEF_CONFIRM` is a typed string, not an approval.
 3. Confirm Front Door and the existing profile-level WAF binding are represented in the authoritative Terraform repository; do not pass or restore a WAF binding parameter in this site's edge deployment.
 4. Confirm the default Function origin is unreachable directly.
 5. Confirm all six Key Vault secrets exist without printing values.
