@@ -618,7 +618,7 @@ export const mediaManifest = [
   {
     id: 'creative-direction',
     title: 'Creative direction conceptual slot',
-    filename: 'src/assets/editorial/creative-direction.png',
+    filename: 'src/assets/editorial/creative-direction.webp',
     type: 'generated-concept',
     roles: ['editorial-interlude', 'campaign-art'],
     routes: ['/capabilities/creative-direction/', '/insights/human-authorship/'],
@@ -657,7 +657,7 @@ export const mediaManifest = [
   {
     id: 'hybrid-infrastructure',
     title: 'Hybrid infrastructure conceptual slot',
-    filename: 'src/assets/editorial/hybrid-infrastructure.png',
+    filename: 'src/assets/editorial/hybrid-infrastructure.webp',
     type: 'generated-concept',
     roles: ['editorial-interlude', 'campaign-art'],
     routes: ['/products/gpu-router/', '/insights/hybrid-inference/'],

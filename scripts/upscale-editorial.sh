@@ -57,7 +57,7 @@ PY
   magick "$restored" -resize '3840x3840>' -unsharp 0x.65+0.7+0.015 -define heic:speed=7 -quality 82 "$destination"
 }
 
-restore 'src/assets/editorial/generative-operations.png' 'src/assets/editorial/generative-operations-4k.avif'
-restore 'src/assets/editorial/dream-media-specimen.png' 'src/assets/editorial/dream-media-specimen-4k.avif'
+restore 'src/assets/editorial/generative-operations.webp' 'src/assets/editorial/generative-operations-4k.avif'
+restore 'src/assets/editorial/dream-media-specimen.webp' 'src/assets/editorial/dream-media-specimen-4k.avif'
 restore 'src/assets/editorial/media-alchemy-ritual.avif' 'src/assets/editorial/media-alchemy-ritual-4k.avif'
 restore 'src/assets/editorial/audience-dreamfield-2035.avif' 'src/assets/editorial/audience-dreamfield-2035-4k.avif'

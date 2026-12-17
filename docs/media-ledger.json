@@ -198,7 +198,7 @@
     },
     {
       "asset": "/assets/creative-direction.BfW3Fp5r_Z1aGjP5.avif",
-      "source": "src/assets/editorial/creative-direction.png",
+      "source": "src/assets/editorial/creative-direction.webp",
       "provenanceStatus": "catalog-match",
       "routes": [
         "/contact/creative-direction/",
@@ -697,7 +697,7 @@
     },
     {
       "asset": "/assets/hybrid-infrastructure.UB-NQ2nC_Z5LU9l.avif",
-      "source": "src/assets/editorial/hybrid-infrastructure.png",
+      "source": "src/assets/editorial/hybrid-infrastructure.webp",
       "provenanceStatus": "catalog-match",
       "routes": [
         "/accessibility/",

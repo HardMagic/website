@@ -12,12 +12,13 @@ const repositoryRoot = resolve(import.meta.dirname, '../..');
 const SKIPPED_DIRECTORIES = new Set(['.git', 'node_modules', '.npm', '.astro', 'dist', 'test-results', '.pages', '.source-public']);
 
 // Largest single tracked file, in bytes.
-const MAX_FILE_BYTES = 6_000_000;
+const MAX_FILE_BYTES = 5_500_000;
 
 // Total size of the tracked tree, in bytes: a ratchet just above the measured
-// tree after the screenshots were removed (30,253,492 bytes). Raise it only with
-// a written reason on the MR.
-const TRACKED_TREE_BUDGET_BYTES = 31_000_000;
+// tree after the screenshots were removed and the editorial PNG sources were
+// re-encoded as WebP. A depth-1 pack of that tree stays under the 20 MB clone
+// target. Raise it only with a written reason on the MR.
+const TRACKED_TREE_BUDGET_BYTES = 25_000_000;
 
 const walk = (directory: string, files: Array<{ path: string; bytes: number }> = []) => {
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
