@@ -75,4 +75,11 @@ describe('GitLab CI config', () => {
     expect(conditions('mirror_public_release')).toContain('RUN_PUBLIC_RELEASE == "publish"');
     expect(conditions('brief_lock_deploy')).toContain('RUN_BRIEF_LOCK_DEPLOY');
   });
+
+  // A CI clone pulls only the tip. The project default (ci_default_git_depth = 20) pulls 20 commits
+  // of history per job. Jobs that need full history opt back in per job (mirror_public_release sets GIT_DEPTH '0').
+  it('makes every job clone depth 1 by default', () => {
+    const variables = readCi('.gitlab-ci.yml').variables as Record<string, unknown> | undefined;
+    expect(variables?.GIT_DEPTH).toBe('1');
+  });
 });
