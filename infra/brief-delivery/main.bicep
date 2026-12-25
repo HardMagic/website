@@ -80,25 +80,12 @@ resource briefResourceGroup 'Microsoft.Resources/resourceGroups@2024-11-01' = {
   tags: tags
 }
 
-resource communicationSenderRole 'Microsoft.Authorization/roleDefinitions@2022-04-01' = {
+// Runtime role of the Function (read and write on Communication Services, nothing else). Its
+// definition is not declared here: whoever may write a role can widen it and then hand it out, and
+// this template runs as the identity that assigns it. FocusApiary Terraform owns it
+// (tenants/focushive-privileged); modules/brief-lock.bicep keeps the assignment.
+resource communicationSenderRole 'Microsoft.Authorization/roleDefinitions@2022-04-01' existing = {
   name: guid(subscription().id, 'HardMagic ACS Email Runtime')
-  properties: {
-    roleName: 'HardMagic ACS Email Runtime'
-    description: 'Runtime-only ACS access without key listing, key rotation, delete, domain administration, or resource-group privileges.'
-    type: 'CustomRole'
-    assignableScopes: [ briefResourceGroup.id ]
-    permissions: [
-      {
-        actions: [
-          'Microsoft.Communication/CommunicationServices/read'
-          'Microsoft.Communication/CommunicationServices/write'
-        ]
-        notActions: []
-        dataActions: []
-        notDataActions: []
-      }
-    ]
-  }
 }
 
 module briefLock 'modules/brief-lock.bicep' = {

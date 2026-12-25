@@ -49,9 +49,9 @@ GitLab in the `hardmagic` organization is authoritative. Include `.gitlab/ci/bri
 
 The Azure what-if runs automatically for an in-scope protected `demo` pipeline and
 must pass before the production apply runs. The apply also needs the two-person
-approval and the typed confirmation above. The shared Front Door profile-level
-WAF binding is owned by Terraform; this repository's edge template does not declare
-or replace that binding.
+approval and the typed confirmation above. It does not touch Front Door: FocusApiary
+Terraform owns every object there ([EDGE-INTEGRATION.md](EDGE-INTEGRATION.md)). The
+smoke test at the end of the deploy goes through it.
 
 Required protected CI/CD variables:
 
@@ -80,9 +80,9 @@ names the variable.
 - **Rights:** the identity must not manage its own rights, so its control-plane grants
   do not belong in this directory. They were made by hand and move to FocusApiary
   Terraform (`FocusApiary/infrastructure`, `tenants/focushive-privileged`). Until that
-  is applied, no repository declares them. Until the HardMagic Front Door objects move
-  too (HardMagic/website#9, step 4), the edge step of the deploy also needs a hand-made
-  grant on the shared Front Door resource group.
+  is applied, no repository declares them. The same place owns the definition of the
+  custom role `HardMagic ACS Email Runtime`; `main.bicep` only refers to it, because
+  whoever may write a role can widen it and then hand it out.
 
 | Scope | What Terraform will grant |
 |---|---|
@@ -131,7 +131,7 @@ this infrastructure source directory or a public site directory.
 
 This package intentionally does not pretend to own the shared edge or Dataverse control planes. Before deployment is usable:
 
-1. The shared Front Door Terraform authority must create `briefs.hardmagic.com`, route only `/api/brief-request`, `/api/contact-request`, `/api/unsubscribe`, and `/api/health`, preserve the host, and attach the WAF controls in [EDGE-INTEGRATION.md](EDGE-INTEGRATION.md). The existing profile-level WAF binding must remain under that Terraform authority; the incremental `edge.bicep` deployment deliberately leaves it untouched.
+1. FocusApiary Terraform must provide the route, the custom domain and the WAF controls in [EDGE-INTEGRATION.md](EDGE-INTEGRATION.md), and the role `HardMagic ACS Email Runtime`.
 2. The HardMagic Dataverse solution, application user, role, BU, Account, team, and custom table must match [DATAVERSE-CONTRACT.md](DATAVERSE-CONTRACT.md) and the source-controlled [role/solution snapshot](dataverse/role-hardmagic-brief-delivery.json); the FocusHive records and team-role assignment were verified by the 2026-09-01 canary.
 3. A custom ACS sender domain must be verified and its sender address added to Key Vault.
 4. Turnstile must be configured on both forms before production; the production default fails closed when it is absent.
