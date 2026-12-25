@@ -41,15 +41,15 @@ Brief requests require role, industry, size, decision stage, decision horizon, c
 GitLab in the `hardmagic` organization is authoritative. Include `.gitlab/ci/brief-delivery.yml` from the repository's root pipeline. The production apply job is:
 
 - limited to `demo`;
-- manual and non-optional once started;
+- on demand only: a web or API pipeline with `RUN_BRIEF_LOCK_DEPLOY=1`;
 - attached to the protected `brief-lock/production` environment;
 - serialized with a GitLab resource group;
-- authenticated with a GitLab OIDC ID token;
+- signed in to Azure with a client secret (see [Deployment identity](#deployment-identity));
 - gated by `BRIEF_CONFIRM=PROVISION-HARDMAGIC-BRIEFLOCK`.
 
 The Azure what-if runs automatically for an in-scope protected `demo` pipeline and
-must pass before the production apply becomes available. The apply remains a
-blocking manual job with a second confirmation. The shared Front Door profile-level
+must pass before the production apply runs. The apply also needs the two-person
+approval and the typed confirmation above. The shared Front Door profile-level
 WAF binding is owned by Terraform; this repository's edge template does not declare
 or replace that binding.
 
@@ -59,22 +59,39 @@ Required protected CI/CD variables:
 AZURE_CLIENT_ID
 AZURE_TENANT_ID
 AZURE_SUBSCRIPTION_ID
+AZURE_CLIENT_SECRET
 BRIEF_FRONT_DOOR_ID
 BRIEF_DEPLOYMENT_PRINCIPAL_OBJECT_ID
 BRIEF_ALERT_ACTION_GROUP_RESOURCE_ID
 ```
 
-The deployment prefers the GitLab OIDC token (`AZURE_FEDERATED_TOKEN`) and its
-federated credential, bootstrapped outside this deployment. This self-managed
-GitLab issuer is not reachable from Microsoft's external OIDC validator, so this
-installation also supports the protected, masked `AZURE_CLIENT_SECRET` fallback.
-The fallback is a dedicated, expiring service-principal secret held in the
-organization Key Vault and GitLab protected variables; rotate it before expiry.
-Give the identity only the control-plane scope required for `rg-hardmagic-briefs`
-and the shared Front Door resource group; the template separately limits its
-data-plane Blob role to the `deployments` container for release evidence and the
-`briefs` container for reviewed PDF upload. Never use a shared or long-lived
-application secret for this lane; rotate the dedicated fallback before expiry.
+### Deployment identity
+
+The pipeline signs in as the Entra application `HardMagic GitLab OIDC Brief Delivery`.
+Its name is historical: it signs in with a client secret and nothing else. Entra
+cannot reach this self-managed GitLab issuer to validate its tokens, so there is no
+federated route, and a job without `AZURE_CLIENT_SECRET` stops with a message that
+names the variable.
+
+- **Secret:** dedicated to this identity, 180 days at most. The secret rotator
+  (`DroidOpsInc/nebula`, `tools/secret-rotator`) replaces it every 90 days and writes
+  the protected, masked variable. Nobody sets it by hand. The 180-day end date on
+  each new secret comes with `DroidOpsInc/nebula!433`.
+- **Rights:** the identity must not manage its own rights, so its control-plane grants
+  do not belong in this directory. They were made by hand and move to FocusApiary
+  Terraform (`FocusApiary/infrastructure`, `tenants/focushive-privileged`). Until that
+  is applied, no repository declares them. Until the HardMagic Front Door objects move
+  too (HardMagic/website#9, step 4), the edge step of the deploy also needs a hand-made
+  grant on the shared Front Door resource group.
+
+| Scope | What Terraform will grant |
+|---|---|
+| Subscription | Create deployments, read and create resource groups, read role definitions. No write on role definitions |
+| `rg-hardmagic-briefs` | Contributor and Reader. Assign or remove only the four roles that `modules/brief-lock.bicep` assigns, to service principals only |
+
+The one grant that stays here is data-plane: `modules/brief-lock.bicep` gives the
+identity Blob access to the `deployments` container for the Function package and
+release evidence, and to the `briefs` container for the reviewed PDF upload.
 
 ## Validation
 
