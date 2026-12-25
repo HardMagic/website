@@ -38,7 +38,7 @@ resource runtimeIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-
   tags: tags
 }
 
-resource storage 'Microsoft.Storage/storageAccounts@2025-06-01' = {
+resource storage 'Microsoft.Storage/storageAccounts@2025-08-01' = {
   name: storageAccountName
   location: location
   kind: 'StorageV2'
@@ -68,7 +68,7 @@ resource storage 'Microsoft.Storage/storageAccounts@2025-06-01' = {
   }
 }
 
-resource blobService 'Microsoft.Storage/storageAccounts/blobServices@2025-06-01' = {
+resource blobService 'Microsoft.Storage/storageAccounts/blobServices@2025-08-01' = {
   parent: storage
   name: 'default'
   properties: {
@@ -83,37 +83,37 @@ resource blobService 'Microsoft.Storage/storageAccounts/blobServices@2025-06-01'
   }
 }
 
-resource queueService 'Microsoft.Storage/storageAccounts/queueServices@2025-06-01' = {
+resource queueService 'Microsoft.Storage/storageAccounts/queueServices@2025-08-01' = {
   parent: storage
   name: 'default'
   properties: {}
 }
 
-resource briefsContainer 'Microsoft.Storage/storageAccounts/blobServices/containers@2025-06-01' = {
+resource briefsContainer 'Microsoft.Storage/storageAccounts/blobServices/containers@2025-08-01' = {
   parent: blobService
   name: 'briefs'
   properties: { publicAccess: 'None' }
 }
 
-resource ledgerContainer 'Microsoft.Storage/storageAccounts/blobServices/containers@2025-06-01' = {
+resource ledgerContainer 'Microsoft.Storage/storageAccounts/blobServices/containers@2025-08-01' = {
   parent: blobService
   name: 'ledger'
   properties: { publicAccess: 'None' }
 }
 
-resource deadLetterContainer 'Microsoft.Storage/storageAccounts/blobServices/containers@2025-06-01' = {
+resource deadLetterContainer 'Microsoft.Storage/storageAccounts/blobServices/containers@2025-08-01' = {
   parent: blobService
   name: 'deadletter'
   properties: { publicAccess: 'None' }
 }
 
-resource deploymentContainer 'Microsoft.Storage/storageAccounts/blobServices/containers@2025-06-01' = {
+resource deploymentContainer 'Microsoft.Storage/storageAccounts/blobServices/containers@2025-08-01' = {
   parent: blobService
   name: 'deployments'
   properties: { publicAccess: 'None' }
 }
 
-resource lifecycle 'Microsoft.Storage/storageAccounts/managementPolicies@2025-06-01' = {
+resource lifecycle 'Microsoft.Storage/storageAccounts/managementPolicies@2025-08-01' = {
   parent: storage
   name: 'default'
   properties: {
@@ -155,15 +155,11 @@ resource lifecycle 'Microsoft.Storage/storageAccounts/managementPolicies@2025-06
             actions: { baseBlob: { delete: { daysAfterModificationGreaterThan: policyConfig.deadLetterRetentionDays } } }
           }
         }
-        {
-          name: 'expire-deployments'
-          enabled: true
-          type: 'Lifecycle'
-          definition: {
-            filters: { blobTypes: [ 'blockBlob' ], prefixMatch: [ 'deployments/' ] }
-            actions: { baseBlob: { delete: { daysAfterModificationGreaterThan: policyConfig.deploymentRetentionDays } } }
-          }
-        }
+        // Intentionally NO rule for the Flex `deployments` container. Flex
+        // Consumption keeps the running code package (released-package.zip) and
+        // kudu-state.json there and re-reads them on every host start. A
+        // modification-age expiry deleted the live package 30 days after the last
+        // deploy and took the intake API down (issue FocusApiary/infrastructure#519).
       ]
     }
   }
@@ -220,7 +216,7 @@ resource communicationService 'Microsoft.Communication/communicationServices@202
   }
 }
 
-resource logWorkspace 'Microsoft.OperationalInsights/workspaces@2025-02-01' = {
+resource logWorkspace 'Microsoft.OperationalInsights/workspaces@2025-07-01' = {
   name: logWorkspaceName
   location: location
   tags: tags
@@ -286,8 +282,9 @@ resource functionApp 'Microsoft.Web/sites@2024-11-01' = {
       ftpsState: 'Disabled'
       http20Enabled: true
       minTlsVersion: '1.2'
-      // SCM remains an authenticated control-plane deployment surface. It cannot
-      // inherit the Front Door-only runtime rule or GitLab OIDC zip deployment is blocked.
+      // SCM remains an Entra-authenticated control-plane deployment surface (basic
+      // auth is off, see the policies below). It cannot inherit the Front Door-only
+      // runtime rule or GitLab OIDC zip deployment is blocked.
       // The SCM site's address rule is declared in FocusApiary/infrastructure
       // (terraform/environments/function-scm-lock). This template must not set it.
       // A deploy of this template may reset it, so re-apply that lock afterwards.
@@ -360,6 +357,23 @@ resource functionApp 'Microsoft.Web/sites@2024-11-01' = {
     runtimeVaultRole
     runtimeEmailRole
   ]
+}
+
+// SCM (Kudu) and FTP accept no basic-auth credentials; the SCM site takes only
+// Microsoft Entra bearer tokens. GitLab OIDC `az functionapp deployment source
+// config-zip` (brief_lock_deploy) switches to the Entra token by itself when
+// basic auth is off. FocusApiary/infrastructure#509.
+resource scmBasicAuthPolicy 'Microsoft.Web/sites/basicPublishingCredentialsPolicies@2024-11-01' = {
+  parent: functionApp
+  name: 'scm'
+  properties: { allow: false }
+}
+
+resource ftpBasicAuthPolicy 'Microsoft.Web/sites/basicPublishingCredentialsPolicies@2024-11-01' = {
+  parent: functionApp
+  name: 'ftp'
+  properties: { allow: false }
+  dependsOn: [ scmBasicAuthPolicy ]
 }
 
 resource runtimeBlobRole 'Microsoft.Authorization/roleAssignments@2022-04-01' = {

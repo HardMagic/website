@@ -1,6 +1,37 @@
+# Every job clones the tip only. The project default (ci_default_git_depth 20) pulls 20
+# commits of history per job. Jobs that need full history set their own GIT_DEPTH
+# (mirror_public_release sets '0' in site-release.yml).
+variables:
+  GIT_DEPTH: '1'
+
 include:
   - local: .gitlab/ci/brief-delivery.yml
   - local: .gitlab/ci/site-release.yml
+
+# Merge-request gate: the same unit/deployment-contract suite the demo `pages` job runs, so a
+# change that breaks it (e.g. an infra edit that leaves tests/deployment/deployment-config.test.ts
+# stale, which turned demo red on 2026-10-27) is caught before merge, not after.
+site_tests:
+  stage: validate
+  needs: []
+  variables:
+    HARDMAGIC_DEPLOY_TARGET: demo
+    HARDMAGIC_DEPLOYMENT_TEST_TARGET: demo
+  image: harbor.focuscell.org/dockerhub-proxy/library/node:26.15.1-bookworm-slim
+  cache:
+    key:
+      files:
+        - package-lock.json
+    paths:
+      - .npm/
+  script:
+    - npm ci --cache .npm --prefer-offline --no-audit --fund=false
+    - npm run check
+    - npm run typecheck:ts7
+    - npm run test
+    - npm exec -- vitest run tests/release/site-release.test.ts
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
 
 # Keep GitLab Pages as the internal, noindex demo preview only. Public GitHub
 # publication is owned by the blocking mirror job in site-release.yml.
@@ -13,7 +44,7 @@ pages:
     HARDMAGIC_IMAGE_BUILD_CONCURRENCY: '1'
     SHARP_CONCURRENCY: '1'
     UV_THREADPOOL_SIZE: '1'
-  image: harbor.focuscell.org/dockerhub-proxy/library/node:22.12.0-bookworm-slim
+  image: harbor.focuscell.org/dockerhub-proxy/library/node:26.15.1-bookworm-slim
   cache:
     key:
       files:

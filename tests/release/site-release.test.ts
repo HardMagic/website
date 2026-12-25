@@ -41,8 +41,9 @@ describe('public release promotion contract', () => {
 
     const publicRelease = releaseConfig.slice(0, releaseConfig.indexOf('mirror_public_release:'));
     expect(publicRelease).toContain('HARDMAGIC_DEPLOY_TARGET: public');
-    expect(publicRelease).toContain('when: manual');
-    expect(publicRelease).toContain('allow_failure: false');
+    // On demand through RUN_PUBLIC_RELEASE; never a blocking manual action (see ci-config.test.ts).
+    expect(publicRelease).toContain('$RUN_PUBLIC_RELEASE == "candidate" || $RUN_PUBLIC_RELEASE == "publish"');
+    expect(publicRelease).not.toContain('when: manual');
     expect(publicRelease).toContain('$CI_COMMIT_BRANCH == "demo" && $CI_COMMIT_REF_PROTECTED == "true"');
     expect(publicRelease).toContain('- when: never');
 
@@ -50,8 +51,8 @@ describe('public release promotion contract', () => {
     expect(releaseConfig).toContain('public_release:');
     expect(mirror).toContain('job: public_release');
     expect(mirror).toContain('artifacts: true');
-    expect(mirror).toContain('when: manual');
-    expect(mirror).toContain('allow_failure: false');
+    expect(mirror).toContain('$RUN_PUBLIC_RELEASE == "publish"');
+    expect(mirror).not.toContain('when: manual');
     expect(mirror).toContain('GIT_STRATEGY: empty');
     expect(releaseConfig).toContain('- .gitlab/ci/generate-release-manifest.mjs');
     expect(mirror).toContain('set -o pipefail');
@@ -72,11 +73,13 @@ describe('public release promotion contract', () => {
     expect(mirror).toContain('existing_gitlab_release_commit');
     expect(mirror).toContain('existing_github_commit');
     expect(mirror).toContain('test "$gitlab_branch_commit" = "$existing_gitlab_release_commit"');
-    expect(mirror).toContain('resumed_artifact_commit');
+    expect(mirror).not.toContain('resumed_artifact_commit');
+    expect(mirror).toContain('artifact_commit="$gitlab_release_commit"');
+    expect(mirror).not.toMatch(/commit-tree[^\n]*github_worktree/);
     expect(mirror).toContain('missing GitHub push');
     expect(mirror).toContain('push --atomic origin');
     expect(mirror).toContain('refs/heads/$GITHUB_PAGES_BRANCH');
-    expect(mirror).toContain('push origin "$artifact_commit:refs/heads/$GITHUB_PAGES_BRANCH"');
+    expect(mirror).toContain('push "$github_url" "$artifact_commit:refs/heads/$GITHUB_PAGES_BRANCH"');
     const existingReleaseCheck = mirror.indexOf('if git -C "$gitlab_repo" ls-remote --exit-code origin "refs/tags/$provenance_tag"');
     const firstReleaseCommitDerivation = mirror.indexOf('gitlab_release_commit="$(git -C "$gitlab_repo" commit-tree');
     expect(existingReleaseCheck).toBeGreaterThanOrEqual(0);

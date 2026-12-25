@@ -16,6 +16,23 @@ const {
 } = await import('../../astro.config');
 
 describe('BriefLock deployment contracts', () => {
+  it('never expires the Flex deployments container, which holds the live Function package', () => {
+    const infrastructure = readRepositoryFile('infra/brief-delivery/modules/brief-lock.bicep');
+    const lifecycle = infrastructure.slice(infrastructure.indexOf("'Microsoft.Storage/storageAccounts/managementPolicies"), infrastructure.indexOf("resource keyVault"));
+    expect(lifecycle).not.toMatch(/prefixMatch:\s*\[[^\]]*deployments/);
+    expect(lifecycle).not.toContain('expire-deployments');
+    expect(readRepositoryFile('infra/brief-delivery/main.bicep')).not.toContain('deploymentRetentionDays');
+    expect(readRepositoryFile('infra/brief-delivery/parameters.example.json')).not.toContain('deploymentRetentionDays');
+  });
+
+  it('sends every deploy smoke request with an honest named User-Agent the edge WAF accepts', () => {
+    const pipeline = readRepositoryFile('.gitlab/ci/brief-delivery.yml');
+    expect(pipeline).toContain('smoke_ua="hm-briefs-deploy-smoke/1.0');
+    const curls = pipeline.split('\n').filter((line) => line.includes('curl --silent'));
+    expect(curls.length).toBeGreaterThanOrEqual(4);
+    for (const line of curls) expect(line).toContain('-A "$smoke_ua"');
+  });
+
   it('keeps the Front Door origin host header bound to the Function hostname', () => {
     const source = readRepositoryFile('infra/brief-delivery/edge.bicep');
     expect(source).toContain('originHostHeader: functionOriginHostname');
@@ -96,7 +113,12 @@ describe('BriefLock deployment contracts', () => {
     expect(infrastructure).toContain("policyConfig.rateLimitRetentionDays");
     expect(infrastructure).toContain("prefixMatch: [ 'ledger/locks/contact/' ]");
     expect(infrastructure).toContain("policyConfig.contactLockRetentionDays");
-    expect(edge).toContain('probeIntervalInSeconds: 255');
+    // The origin group is single-origin, so Front Door health probing is disabled on purpose
+    // (FocusApiary/infrastructure#635): probes add no failover and keep the Function warm 24/7.
+    expect(edge).not.toMatch(/^\s*healthProbeSettings:/m);
+    expect(edge).not.toContain('probeIntervalInSeconds');
+    // The custom domain is Terraform-owned (shared WAF binding); the Bicep may only reference it.
+    expect(edge).toMatch(/resource domain 'Microsoft.Cdn\/profiles\/customDomains@[0-9-]+' existing = /);
     expect(infrastructure).toContain("runtime: { name: 'node', version: '24' }");
   });
 
@@ -124,7 +146,7 @@ describe('BriefLock deployment contracts', () => {
     expect(snapshot.snapshot.role.forbiddenPrivilegeNames).toContain('prvWriteSharePointData');
   });
 
-  it('runs what-if automatically and keeps production deployment blocking and manual', () => {
+  it('runs what-if automatically and keeps production deployment on explicit demand', () => {
     const source = readRepositoryFile('.gitlab/ci/brief-delivery.yml');
     const whatIf = source.slice(source.indexOf('brief_lock_what_if:'), source.indexOf('brief_lock_deploy:'));
     const deploy = source.slice(source.indexOf('brief_lock_deploy:'));
@@ -135,8 +157,10 @@ describe('BriefLock deployment contracts', () => {
     expect(whatIf).toContain('.changeType == "Delete"');
     expect(whatIf).toContain('refusing to deploy');
     expect(deploy).toContain('brief_lock_what_if');
-    expect(deploy).toContain('when: manual');
-    expect(deploy).toContain('manual_confirmation:');
+    // Deployment is a web/API pipeline with RUN_BRIEF_LOCK_DEPLOY=1, never a blocking manual action
+    // that strands every demo pipeline at status manual (see ci-config.test.ts).
+    expect(deploy).toContain('$RUN_BRIEF_LOCK_DEPLOY == "1"');
+    expect(deploy).not.toContain('when: manual');
     expect(deploy).toContain('allow_failure: false');
     expect(deploy).not.toContain('BRIEF_WAF_POLICY_ID');
   });
