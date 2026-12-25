@@ -100,9 +100,11 @@ describe('BriefLock deployment contracts', () => {
     expect(infrastructure).toContain("runtime: { name: 'node', version: '24' }");
   });
 
-  it('no longer sets the SCM default action to Allow', () => {
+  it('leaves the SCM address rule to FocusApiary/infrastructure', () => {
     const source = readRepositoryFile('infra/brief-delivery/modules/brief-lock.bicep');
-    expect(source).not.toContain("scmIpSecurityRestrictionsDefaultAction: 'Allow'");
+    expect(source).not.toMatch(/scmIpSecurityRestrictionsDefaultAction\s*:/);
+    expect(source).not.toMatch(/scmIpSecurityRestrictions\s*:/);
+    expect(source).toMatch(/scmIpSecurityRestrictionsUseMain\s*:\s*false/);
   });
 
   it('keeps the Dataverse bridge role local-only and source-checkpointed', () => {

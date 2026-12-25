@@ -288,6 +288,9 @@ resource functionApp 'Microsoft.Web/sites@2024-11-01' = {
       minTlsVersion: '1.2'
       // SCM remains an authenticated control-plane deployment surface. It cannot
       // inherit the Front Door-only runtime rule or GitLab OIDC zip deployment is blocked.
+      // The SCM site's address rule is declared in FocusApiary/infrastructure
+      // (terraform/environments/function-scm-lock). This template must not set it.
+      // A deploy of this template may reset it, so re-apply that lock afterwards.
       scmIpSecurityRestrictionsUseMain: false
       ipSecurityRestrictionsDefaultAction: 'Deny'
       ipSecurityRestrictions: [
