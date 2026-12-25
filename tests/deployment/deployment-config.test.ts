@@ -122,6 +122,13 @@ describe('BriefLock deployment contracts', () => {
     expect(infrastructure).toContain("runtime: { name: 'node', version: '24' }");
   });
 
+  it('leaves the SCM address rule to FocusApiary/infrastructure', () => {
+    const source = readRepositoryFile('infra/brief-delivery/modules/brief-lock.bicep');
+    expect(source).not.toMatch(/scmIpSecurityRestrictionsDefaultAction\s*:/);
+    expect(source).not.toMatch(/scmIpSecurityRestrictions\s*:/);
+    expect(source).toMatch(/scmIpSecurityRestrictionsUseMain\s*:\s*false/);
+  });
+
   it('keeps the Dataverse bridge role local-only and source-checkpointed', () => {
     const snapshot = JSON.parse(readRepositoryFile('infra/brief-delivery/dataverse/role-hardmagic-brief-delivery.json')) as {
       snapshot: {
