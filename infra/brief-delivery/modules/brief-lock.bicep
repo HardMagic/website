@@ -289,7 +289,6 @@ resource functionApp 'Microsoft.Web/sites@2024-11-01' = {
       // SCM remains an authenticated control-plane deployment surface. It cannot
       // inherit the Front Door-only runtime rule or GitLab OIDC zip deployment is blocked.
       scmIpSecurityRestrictionsUseMain: false
-      scmIpSecurityRestrictionsDefaultAction: 'Allow'
       ipSecurityRestrictionsDefaultAction: 'Deny'
       ipSecurityRestrictions: [
         {

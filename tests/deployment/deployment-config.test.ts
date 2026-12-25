@@ -100,6 +100,11 @@ describe('BriefLock deployment contracts', () => {
     expect(infrastructure).toContain("runtime: { name: 'node', version: '24' }");
   });
 
+  it('no longer sets the SCM default action to Allow', () => {
+    const source = readRepositoryFile('infra/brief-delivery/modules/brief-lock.bicep');
+    expect(source).not.toContain("scmIpSecurityRestrictionsDefaultAction: 'Allow'");
+  });
+
   it('keeps the Dataverse bridge role local-only and source-checkpointed', () => {
     const snapshot = JSON.parse(readRepositoryFile('infra/brief-delivery/dataverse/role-hardmagic-brief-delivery.json')) as {
       snapshot: {
