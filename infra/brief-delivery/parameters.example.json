@@ -6,7 +6,7 @@
     "location": { "value": "eastus" },
     "environmentName": { "value": "production" },
     "frontDoorId": { "value": "REPLACE_WITH_FRONT_DOOR_PROFILE_GUID" },
-    "deploymentPrincipalObjectId": { "value": "REPLACE_WITH_GITLAB_OIDC_PRINCIPAL_OBJECT_ID" },
+    "deploymentPrincipalObjectId": { "value": "REPLACE_WITH_DEPLOYMENT_PRINCIPAL_OBJECT_ID" },
     "alertActionGroupResourceId": { "value": "/subscriptions/REPLACE/resourceGroups/REPLACE/providers/microsoft.insights/actionGroups/REPLACE" },
     "serviceConfig": {
       "value": {

@@ -12,23 +12,21 @@ stages:
     - package.json
     - package-lock.json
 
-.azure_oidc:
+# Signs in with the client secret of the BriefLock deploy identity. There is no federated route:
+# Entra cannot reach this GitLab issuer to validate its tokens (infra/brief-delivery/README.md).
+.azure_secret_login:
   image: mcr.microsoft.com/azure-cli:2.94.1
-  id_tokens:
-    AZURE_FEDERATED_TOKEN:
-      aud: api://AzureADTokenExchange
   before_script:
     - test -n "$AZURE_CLIENT_ID"
     - test -n "$AZURE_TENANT_ID"
     - test -n "$AZURE_SUBSCRIPTION_ID"
     - |
       set -eu
-      if test -n "${AZURE_CLIENT_SECRET:-}"; then
-        az login --service-principal --username "$AZURE_CLIENT_ID" --tenant "$AZURE_TENANT_ID" --password "$AZURE_CLIENT_SECRET" --allow-no-subscriptions --output none
-      else
-        test -n "${AZURE_FEDERATED_TOKEN:-}"
-        az login --service-principal --username "$AZURE_CLIENT_ID" --tenant "$AZURE_TENANT_ID" --federated-token "$AZURE_FEDERATED_TOKEN" --allow-no-subscriptions --output none
+      if test -z "${AZURE_CLIENT_SECRET:-}"; then
+        echo "AZURE_CLIENT_SECRET is missing: this job cannot sign in to Azure. It is a protected, masked CI/CD variable of this project that the secret rotator writes; it reaches jobs on protected branches only. See infra/brief-delivery/README.md, Deployment identity." >&2
+        exit 1
       fi
+      az login --service-principal --username "$AZURE_CLIENT_ID" --tenant "$AZURE_TENANT_ID" --password "$AZURE_CLIENT_SECRET" --allow-no-subscriptions --output none
     - az account set --subscription "$AZURE_SUBSCRIPTION_ID"
 
 brief_lock_function_test:
@@ -86,7 +84,7 @@ brief_lock_bicep_validate:
     - az bicep build --file infra/brief-delivery/edge.bicep --stdout > /dev/null
 
 brief_lock_what_if:
-  extends: .azure_oidc
+  extends: .azure_secret_login
   stage: plan
   needs: [brief_lock_bicep_validate]
   rules:
@@ -162,7 +160,7 @@ brief_lock_approval_sync:
     - node scripts/gitlab/brief-lock-approval.mjs --apply
 
 brief_lock_deploy:
-  extends: .azure_oidc
+  extends: .azure_secret_login
   stage: deploy
   needs:
     - brief_lock_approval_check
