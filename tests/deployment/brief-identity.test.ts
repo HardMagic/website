@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -64,5 +64,28 @@ describe('BriefLock deployment identity', () => {
     const result = runLogin('placeholder');
     expect(result.status).toBe(0);
     expect(result.calls).toEqual(['login --service-principal', 'account set']);
+  });
+
+  // The identity that runs these templates must not define its own role or touch the Front Door
+  // profile it shares with other companies. FocusApiary/infrastructure owns both.
+  it('declares no role definition and no Front Door object in any template', () => {
+    const root = 'infra/brief-delivery';
+    const templates = readdirSync(join(repositoryRoot, root), { recursive: true, encoding: 'utf8' })
+      .filter((path) => path.endsWith('.bicep') && !path.includes('node_modules'));
+    expect(templates).toContain('main.bicep');
+    for (const template of templates) {
+      const declared = [...readRepo(join(root, template)).matchAll(/^\s*resource\s+\w+\s+'([^'@]+)@[^']+'\s*(existing)?/gm)];
+      const owned = declared.filter((match) => !match[2]).map((match) => match[1] ?? '');
+      expect(owned.filter((type) => /^Microsoft\.(Cdn|Authorization\/roleDefinitions)\b/i.test(type))).toEqual([]);
+    }
+    expect(readRepo(join(root, 'main.bicep'))).toMatch(/resource communicationSenderRole '[^']+' existing = /);
+  });
+
+  it('deploys to no resource group but its own', () => {
+    const source = readRepo('.gitlab/ci/brief-delivery.yml');
+    const groups = [...source.matchAll(/--resource-group[ =](\S+)/g)].map((match) => match[1]);
+    expect(groups.length).toBeGreaterThan(0);
+    expect(new Set(groups)).toEqual(new Set(['rg-hardmagic-briefs']));
+    expect(source).not.toContain('az deployment group');
   });
 });

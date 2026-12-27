@@ -6,7 +6,7 @@ Before the first production apply:
 
 1. Review the GitLab `what-if` output.
 2. Confirm `brief-lock/production` has two-person approval: the declared state in `infra/brief-delivery/gitlab/brief-lock-production.protected-environment.json` (two Maintainer approvals; the deploy triggerer cannot approve) is applied (`brief_lock_approval_sync`, `RUN_GITLAB_SETTINGS_SYNC=1`) and `brief_lock_approval_check` passes. `BRIEF_CONFIRM` is a typed string, not an approval.
-3. Confirm Front Door and the existing profile-level WAF binding are represented in the authoritative Terraform repository; do not pass or restore a WAF binding parameter in this site's edge deployment.
+3. Confirm the HardMagic Front Door objects and the WAF binding are declared in FocusApiary Terraform (`EDGE-INTEGRATION.md`). Nothing on Front Door is deployed from this repository; do not add it back.
 4. Confirm the default Function origin is unreachable directly.
 5. Confirm all six Key Vault secrets exist without printing values.
 6. Confirm the custom ACS sender is authenticated and monitored replies reach a human.
@@ -15,7 +15,7 @@ Before the first production apply:
 
 ## Acceptance
 
-- Edge health returns configured `true`; direct Function origin is denied. The Front Door origin group has no health probe (single origin, so no failover to gain, and probes kept the scale-to-zero Function warm 24/7; FocusApiary/infrastructure#635). `/api/healthz` remains for manual or in-cluster checks.
+- Edge health returns configured `true`; direct Function origin is denied. The Front Door origin group has a single origin, so a health probe adds no failover and only keeps the scale-to-zero Function warm (FocusApiary/infrastructure#635); its removal in Terraform is still open (`EDGE-INTEGRATION.md`). `/api/healthz` answers that probe and manual or in-cluster checks.
 - Both API POST routes reject a foreign Origin, missing Front Door identity, honeypot input, oversized body, missing challenge, invalid service lane, and incomplete consent.
 - A controlled brief request returns `303`; no response contains PDF bytes or a Blob URL.
 - Received email has HardMagic branding, HTML and plain text, monitored Reply-To, a 48-hour exact-blob link, and an unsubscribe link.

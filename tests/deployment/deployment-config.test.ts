@@ -33,20 +33,6 @@ describe('BriefLock deployment contracts', () => {
     for (const line of curls) expect(line).toContain('-A "$smoke_ua"');
   });
 
-  it('keeps the Front Door origin host header bound to the Function hostname', () => {
-    const source = readRepositoryFile('infra/brief-delivery/edge.bicep');
-    expect(source).toContain('originHostHeader: functionOriginHostname');
-    expect(source).not.toContain("originHostHeader: 'briefs.hardmagic.com'");
-  });
-
-  it('leaves the shared Front Door WAF binding under Terraform ownership', () => {
-    const source = readRepositoryFile('infra/brief-delivery/edge.bicep');
-    expect(source).not.toContain('Microsoft.Cdn/profiles/securityPolicies');
-    expect(source).not.toContain('wafPolicyId');
-    expect(source).not.toContain('securityPolicyId');
-    expect(source).toContain('shared profile-level WAF binding is owned by the authoritative Terraform');
-  });
-
   it('counts sampled failures and suppresses one decorated Flex lifecycle sequence', () => {
     const source = readRepositoryFile('infra/brief-delivery/modules/brief-lock.bicep');
     expect(source).toContain('"node exited with code 143 (0x8F)"');
@@ -98,7 +84,6 @@ describe('BriefLock deployment contracts', () => {
     const host = JSON.parse(readRepositoryFile('infra/brief-delivery/function/host.json')) as {
       logging: { applicationInsights: { samplingSettings: { excludedTypes: string } }; logLevel: Record<string, string> };
     };
-    const edge = readRepositoryFile('infra/brief-delivery/edge.bicep');
 
     expect(host.logging.applicationInsights.samplingSettings.excludedTypes).toBe('Exception');
     expect(host.logging.logLevel.default).toBe('Warning');
@@ -113,12 +98,6 @@ describe('BriefLock deployment contracts', () => {
     expect(infrastructure).toContain("policyConfig.rateLimitRetentionDays");
     expect(infrastructure).toContain("prefixMatch: [ 'ledger/locks/contact/' ]");
     expect(infrastructure).toContain("policyConfig.contactLockRetentionDays");
-    // The origin group is single-origin, so Front Door health probing is disabled on purpose
-    // (FocusApiary/infrastructure#635): probes add no failover and keep the Function warm 24/7.
-    expect(edge).not.toMatch(/^\s*healthProbeSettings:/m);
-    expect(edge).not.toContain('probeIntervalInSeconds');
-    // The custom domain is Terraform-owned (shared WAF binding); the Bicep may only reference it.
-    expect(edge).toMatch(/resource domain 'Microsoft.Cdn\/profiles\/customDomains@[0-9-]+' existing = /);
     expect(infrastructure).toContain("runtime: { name: 'node', version: '24' }");
   });
 

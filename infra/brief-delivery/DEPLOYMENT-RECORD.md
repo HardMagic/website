@@ -36,7 +36,7 @@ removed/moved to Deleted Items. No customer data is recorded here.
 - HardMagic origin group: `hardmagic-briefs-origins`
 - HardMagic route: `hardmagic-briefs-route`
 - Custom domain: `briefs.hardmagic.com`
-- Shared WAF: `tliwafstandard`, Prevention mode; association remains owned by the shared Terraform edge authority. `edge.bicep` does not manage or replace this binding.
+- Shared WAF: `tliwafstandard`, Prevention mode; association remains owned by the shared Terraform edge authority. Since HardMagic/website#9 the origin group and route above are Terraform-owned too.
 
 ## Dataverse
 
